@@ -1,0 +1,12 @@
+# @package _global_
+# One CHTC GPU job (cluster/eval_gpu.sub): seeds vmapped, updates scanned (runner_mode auto -> fused).
+num_seeds: 8
+num_envs: 512
+num_steps: 128
+steps:
+  sub_pretrain: 50_000_000
+  meta_train: 20_000_000
+  eval: 1_000_000
+  finetune: 10_000_000
+  fresh_sub: 30_000_000
+  exp2: 50_000_000

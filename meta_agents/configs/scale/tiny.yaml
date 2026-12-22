@@ -1,0 +1,19 @@
+# @package _global_
+# Pipeline check only (tests, cluster --small): every stage runs, nothing learns.
+num_seeds: 1
+num_envs: 16
+num_steps: 32
+bank: {id_train: 64, id_test: 16, ood: 16, seed: 0}
+agent:
+  sub_hidden: 32
+  meta_hidden: 16
+exp1:
+  entropy_taus: [0.5, 0.8]
+  periodic_ks: [10]
+steps:
+  sub_pretrain: 1024
+  meta_train: 1024
+  eval: 2048
+  finetune: 1024
+  fresh_sub: 1024
+  exp2: 2048

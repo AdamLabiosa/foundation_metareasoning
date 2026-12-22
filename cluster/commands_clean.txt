@@ -1,0 +1,4 @@
+JAX_PLATFORMS=cpu python3 -m meta_agents.exp1 scale=tiny exp1.finetune=true seed=0 out_dir=outputs/chtc/small/exp1/seed0 log_every=50
+JAX_PLATFORMS=cpu python3 -m meta_agents.exp2 scale=tiny exp2.domains=[maze] seed=0 out_dir=outputs/chtc/small/exp2/seed0 log_every=50
+JAX_PLATFORMS=cpu python3 -m meta_agents.sanity scale=tiny sanity.domains=[multiroom] seed=0 out_dir=outputs/chtc/small/sanity/seed0 log_every=50
+JAX_PLATFORMS=cpu python3 -m meta_agents.bench scale=tiny bench.num_envs=[16] bench.updates=2 seed=0 out_dir=outputs/chtc/small/bench/seed0 log_every=50

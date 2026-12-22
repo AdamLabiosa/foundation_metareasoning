@@ -1,0 +1,14 @@
+# @package _global_
+# One CHTC CPU-pool job (cluster/eval.sub, 4 cores). Measured on an M2 (4 performance cores), all seeds together:
+# sub-agent pretraining ~13-15k steps/s, meta-agent training ~45-60k steps/s, evaluation faster still. A CHTC
+# core is usually slower than an M2 core, so budget ~1.5x. Exp 1 at this scale: ~4-6 h per job.
+num_seeds: 2
+num_envs: 256
+num_steps: 128
+steps:
+  sub_pretrain: 20_000_000
+  meta_train: 10_000_000
+  eval: 500_000
+  finetune: 5_000_000
+  fresh_sub: 10_000_000
+  exp2: 20_000_000

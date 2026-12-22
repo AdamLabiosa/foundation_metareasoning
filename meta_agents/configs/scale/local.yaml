@@ -1,0 +1,12 @@
+# @package _global_
+# An M2 laptop (CPU). Minutes per stage.
+num_seeds: 2
+num_envs: 128
+num_steps: 128
+steps:
+  sub_pretrain: 5_000_000
+  meta_train: 2_000_000
+  eval: 100_000
+  finetune: 1_000_000
+  fresh_sub: 2_000_000
+  exp2: 5_000_000

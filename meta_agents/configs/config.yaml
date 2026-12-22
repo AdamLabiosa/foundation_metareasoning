@@ -1,0 +1,83 @@
+# Base config for every pipeline (python -m meta_agents.{exp1,exp2,sanity,bench}). Override anything on the
+# command line, e.g. `scale=cpu reward.call_cost=0.1 env.plan_delay=6 'exp1.train_domains=[maze]'`.
+defaults:
+  - _self_
+  - scale: local  # after _self_: the scale preset overrides the values below
+
+out_dir: outputs/local/${hydra:job.name}_${now:%Y-%m-%d_%H-%M-%S}
+seed: 0
+runner_mode: auto  # loop | fused | auto (see train.make_runner)
+log_every: 20  # progress line every N updates (loop runner only; 0 = off)
+init_from: null  # a previous out_dir (or checkpoints/<run>): reuse its pretrained sub-agents / meta-agents
+
+domains: [multiroom, maze, lava, keydoor, ice]
+bank: {id_train: 2048, id_test: 512, ood: 512, seed: 0}
+
+env:
+  max_steps: 150
+  milestone_reward: 0.1
+  shaping: 0.0
+  view_radius: 2  # the sub-agent sees a 5x5 window around itself; the planner sees the map
+  plan_delay: 3  # steps from the call to the plan showing up in the sub-agent's observation
+  plan_max_len: 10
+  plan_radius: 4  # a plan stops at the first cell 4 away (Chebyshev) from the caller: just past its view
+  snapshot: call  # call: the plan is computed from the state at the call (stale on arrival) | arrival
+  ttl_slack: 4
+
+agent:
+  sub_hidden: 128
+  meta_hidden: 64
+  init_call_logit: -2.0
+  meta_features: sorted  # sorted: action-order-free probabilities (for transfer) | raw
+  sub_ppo: {lr: 3.0e-4, update_epochs: 4, num_minibatches: 4, gamma: 0.99, gae_lambda: 0.95, clip_eps: 0.2,
+            vf_coef: 0.5, ent_coef: 0.01, max_grad_norm: 0.5}
+  meta_ppo: {lr: 3.0e-4, update_epochs: 4, num_minibatches: 4, gamma: 0.99, gae_lambda: 0.95, clip_eps: 0.2,
+             vf_coef: 0.5, ent_coef: 0.01, max_grad_norm: 0.5}
+
+reward:
+  call_cost: 0.03  # lambda: the meta-agent pays this per planner call
+  follow_beta: 0.02  # the sub-agent's bonus per plan cell followed
+
+# Sub-agent pretraining (ID only), shared by every pipeline. Random planner calls teach it to read plans. Alone,
+# they make it fully plan-reliant, so it also gets plan-free practice: exam episodes (planner off), distillation of
+# the plan-conditioned policy into the plan-free one, and plan dropout.
+pretrain:
+  call_rate: 0.15
+  exam_frac: 0.3
+  distill_alpha: 1.0
+  plan_dropout: 0.1
+
+exp1:
+  train_domains: [multiroom]  # the meta-agent trains here; every other domain is a zero-shot target
+  p_ood_meta: 0.5  # share of OOD episodes while a meta-agent trains
+  p_ood_eval: 0.5
+  in_domain_meta: true  # reference meta-agents trained on each target (the "1" of the normalized score)
+  entropy_taus: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+  periodic_ks: [5, 10, 20]
+  finetune: false  # the transferred meta-agent keeps learning on each target (sample efficiency vs scratch)
+  fresh_learner: false  # the frozen transferred meta-agent guiding a new sub-agent on each target
+
+exp2:
+  domains: [multiroom]
+  p_ood: 0.5
+  exam_frac: 0.2  # episodes with the planner disabled: plan-free competence
+  distill_alpha: 1.0
+  teach_eta: 0.5  # the teacher's disagreement bonus
+  follow_beta: 0.02
+  plan_dropout: 0.1
+  conditions: [teacher, pure_meta, frozen_meta, always, never, random_matched, teacher_no_distill]
+
+sanity:
+  domains: ${domains}
+  costs: [0.0, 0.03, 0.3]
+  plan_value_policies: [never, always, pretrain]
+
+bench: {num_envs: [64, 128, 256], updates: 5}
+
+wandb: {enabled: false, project: rl_meta_agents, entity: null, group: null}
+
+hydra:
+  run:
+    dir: ${out_dir}
+  job:
+    chdir: false

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[oc]
+*.egg-info
+.ruff_cache/
+.pytest_cache/
+.venv
+outputs/*
+.wandb_key
+wandb/
+cluster/*.tar.gz
+cluster/logs/
+cluster/results/
+cluster/code_tarball_name.txt
+.DS_Store
+# Checkpoints shipped to CHTC jobs (init_from); fetched from earlier runs
+checkpoints/

@@ -1,0 +1,35 @@
+# CHTC submit file (CPU pool, the default): one job per line of commands.txt (cluster/gen_commands.py). Each job
+# runs one experiment pipeline (python -m meta_agents.<exp> ...) with JAX on the CPU; its seeds are vmapped inside
+# the job. No GPU is requested, so jobs start on CHTC's large CPU pool. eval_gpu.sub is the GPU variant.
+
+# Bump the tag on every rebuild (Dockerfile): reusing one risks execute nodes serving a stale cached image.
+container_image = docker://labiosa/rl_meta_agents:0.2.0-cpu
+universe = container
+
+executable = eval.sh
+arguments = $(command) $(Cluster) $(Process)
+
+log = logs/$(Cluster)_$(Process).log
+error = logs/$(Cluster)_$(Process).err
+output = logs/$(Cluster)_$(Process).out
+# Stream stdout/stderr to the access point as they happen (`tail -f logs/<cluster>_0.out`): CHTC refuses
+# condor_ssh_to_job, so this is the only view into a running job.
+stream_output = true
+stream_error = true
+
+should_transfer_files = YES
+# code_tarball_name.txt is written by copy_to_cluster.sh. ~/.wandb_key on the access point carries the wandb key
+# (eval.sh exports it), so it is never in the image or in the job arguments condor_q shows. Create it once
+# (empty if you do not use wandb):  touch ~/.wandb_key && chmod 600 ~/.wandb_key
+transfer_input_files = code_tarball_name.txt, $ENV(HOME)/.wandb_key
+when_to_transfer_output = ON_EXIT
+transfer_output_files = $(Cluster)_$(Process)_results
+
+requirements = (Target.HasCHTCStaging == true)
+# XLA's CPU backend uses one thread pool of request_cpus threads (eval.sh pins it). Small MLP/GRU networks stop
+# scaling past a few cores, so more seeds per job (num_seeds) uses extra cores better than a bigger request.
+request_cpus = 4
+request_memory = 8GB
+request_disk = 6GB
+
+queue command from commands.txt
